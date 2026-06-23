@@ -3,12 +3,21 @@ import { createClient } from '@supabase/supabase-js'
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  // Helps you catch a missing .env / Netlify env var early instead of a cryptic runtime error.
+// True only when BOTH env vars are present.
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)
+
+if (!isSupabaseConfigured) {
   console.error(
     'Missing Supabase env vars. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY ' +
-      'in your .env file (local) or Netlify environment variables (production).',
+      'in your .env file (local) or Netlify environment variables (production), ' +
+      'then redeploy.',
   )
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+// Only create the client when configured. Passing undefined values to
+// createClient throws synchronously and crashes the whole app (the dreaded
+// blank/blue screen with no UI). Guarding here lets App.jsx render a helpful
+// message instead.
+export const supabase = isSupabaseConfigured
+  ? createClient(supabaseUrl, supabaseAnonKey)
+  : null
